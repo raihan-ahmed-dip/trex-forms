@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'TREX_FORMS_VERSION', '1.0.1' );
+define( 'TREX_FORMS_VERSION', '1.2.0' );
 define( 'TREX_FORMS_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TREX_FORMS_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 

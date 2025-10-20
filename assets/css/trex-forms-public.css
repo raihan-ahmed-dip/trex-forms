@@ -1,15 +1,120 @@
-/* Public form styles for Trex Forms */
-.trex-form .trex-error-message p {
-    color: #D8000C;
+/* Public form styles for Trex Forms – professional defaults */
+.trex-form {
+    --trex-accent: #0073aa;
+    --trex-border: #d9d9d9;
+    --trex-radius: 6px;
+    --trex-bg: #fff;
+
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 20px 22px;
+    background: var(--trex-bg);
+    border: 1px solid #e8e8e8;
+    border-radius: var(--trex-radius);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
 }
-.trex-form .trex-success-message {
-    color: #4F8A10;
-    font-weight: bold;
+
+.trex-form .trex-form-field {
+    margin-bottom: 16px;
 }
-.trex-form p {
-    margin-bottom: 1em;
+
+.trex-form label,
+.trex-form .trex-fieldset-label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: #202124;
 }
-/* Ensure select2 fills container */
-.select2-container {
-    width: 100% !important;
+
+.trex-form input[type="text"],
+.trex-form input[type="email"],
+.trex-form input[type="tel"],
+.trex-form textarea,
+.trex-form select {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid var(--trex-border);
+    border-radius: var(--trex-radius);
+    font-size: 16px;
+    transition: border-color .15s, box-shadow .15s;
+    background: #fff;
+    color: #111;
+    box-sizing: border-box;
 }
+
+.trex-form textarea { min-height: 120px; }
+
+.trex-form input:focus,
+.trex-form textarea:focus,
+.trex-form select:focus {
+    border-color: var(--trex-accent);
+    box-shadow: 0 0 0 3px rgba(0,115,170,.12);
+    outline: none;
+}
+
+.trex-form .trex-inline {
+    display: inline-block;
+    margin-right: 14px;
+    font-weight: 400;
+}
+
+.trex-form .trex-form-actions {
+    margin-top: 6px;
+}
+
+.trex-form button.trex-submit-btn {
+    display: inline-block;
+    padding: 12px 20px;
+    background: var(--trex-accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--trex-radius);
+    font-size: 16px;
+    cursor: pointer;
+    transition: filter .15s ease-in-out;
+}
+.trex-form button.trex-submit-btn:hover { filter: brightness(0.95); }
+
+/* Alerts */
+.trex-form .trex-success-message,
+.trex-form .trex-error-message {
+    position: relative;
+    padding: 14px 18px;
+    border-radius: var(--trex-radius);
+    margin-bottom: 16px;
+    border: 1px solid transparent;
+}
+.trex-form .trex-success-message { background: #e9f7ef; color: #196c3d; border-color: #cdeedb; }
+.trex-form .trex-error-message   { background: #fdecea; color: #8a1c1c; border-color: #f5c6cb; }
+
+.trex-form .trex-close-btn {
+    position: absolute; top: 8px; right: 12px; text-decoration: none;
+    font-size: 18px; line-height: 1; color: inherit; cursor: pointer;
+}
+
+/* Field errors */
+.trex-form .trex-has-error input,
+.trex-form .trex-has-error textarea,
+.trex-form .trex-has-error select {
+    border-color: #d93025;
+    box-shadow: 0 0 0 3px rgba(217,48,37,.12);
+}
+.trex-form .trex-field-error-text {
+    color: #d93025;
+    font-size: 13px;
+    margin-top: 6px;
+}
+
+/* Select2 full-width & tidy */
+.select2-container { width: 100% !important; }
+.select2-container--bootstrap-5 .select2-selection {
+    border-radius: var(--trex-radius);
+    min-height: 44px;
+    padding: 6px 8px;
+}
+.select2-container--bootstrap-5 .select2-selection__rendered {
+    padding-left: 2px;
+}
+
+/* reCAPTCHA spacing */
+.trex-form .g-recaptcha { transform: scale(1); transform-origin: 0 0; }

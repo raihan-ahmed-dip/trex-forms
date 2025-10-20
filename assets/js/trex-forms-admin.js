@@ -3,8 +3,6 @@ jQuery(document).ready(function($){
         var $table = $('#trex-form-fields-table');
         var $newRow = $table.find('tr.template').clone();
         $newRow.removeClass('template').show();
-        var index = $table.find('tr.trex-field-row').length - 1;
-        $newRow.find('input[type="checkbox"]').attr('name', 'field_required['+ index +']');
         $table.append($newRow);
     });
 
@@ -12,11 +10,31 @@ jQuery(document).ready(function($){
         $(this).closest('tr').remove();
     });
 
-    $('input[name="trex_enable_captcha"]').on('change', function(){
-        if($(this).is(':checked')){
-            $('#trex-recaptcha-keys').show();
+    // Show/hide Options textarea based on type
+    function toggleOptions($select){
+        var val = $select.val();
+        var $row = $select.closest('tr');
+        var $opts = $row.find('.trex-field-options-textarea');
+        if (val === 'select' || val === 'select_search' || val === 'radio' || val === 'checkbox') {
+            $opts.show();
         } else {
-            $('#trex-recaptcha-keys').hide();
+            $opts.hide();
         }
+    }
+
+    $(document).on('change', '.trex-field-type-select', function(){
+        toggleOptions($(this));
     });
+    $('.trex-field-type-select').each(function(){ toggleOptions($(this)); });
+
+    // Captcha settings visibility
+    $('input[name="trex_enable_captcha"]').on('change', function(){
+        if($(this).is(':checked')) $('#trex-recaptcha-settings').show();
+        else $('#trex-recaptcha-settings').hide();
+    });
+
+    $('#trex_captcha_type').on('change', function(){
+        if($(this).val() === 'v3') $('#trex-v3-threshold').show();
+        else $('#trex-v3-threshold').hide();
+    }).trigger('change');
 });

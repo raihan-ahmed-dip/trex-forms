@@ -5,7 +5,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Admin class for Trex Forms.
- * Handles the administration pages: form list, form builder, entries list, and related functionality.
  */
 class Trex_Forms_Admin {
 
@@ -77,10 +76,10 @@ class Trex_Forms_Admin {
         echo '<table class="widefat striped">';
         echo '<thead><tr><th>' . esc_html__( 'Form Name', 'trex-forms' ) . '</th><th>' . esc_html__( 'Shortcode', 'trex-forms' ) . '</th><th>' . esc_html__( 'Entries', 'trex-forms' ) . '</th><th>' . esc_html__( 'Actions', 'trex-forms' ) . '</th></tr></thead><tbody>';
         foreach ( $forms as $form ) {
-            $form_id    = (int) $form->id;
-            $name       = esc_html( $form->name );
+            $form_id     = (int) $form->id;
+            $name        = esc_html( $form->name );
             $entry_count = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `" . Trex_Forms::$entries_table . "` WHERE form_id = %d", $form_id ) );
-            $shortcode  = '[trex_forms id="' . $form_id . '"]';
+            $shortcode   = '[trex_forms id="' . $form_id . '"]';
 
             $edit_url    = admin_url( 'admin.php?page=trex-forms-new&form_id=' . $form_id );
             $entries_url = admin_url( 'admin.php?page=trex-forms-entries&form_id=' . $form_id );
@@ -121,10 +120,17 @@ class Trex_Forms_Admin {
 
             $form_name            = sanitize_text_field( $_POST['trex_form_name'] );
             $notification_emails  = sanitize_text_field( $_POST['trex_notification_emails'] );
-            $enable_captcha       = isset( $_POST['trex_enable_captcha'] ) ? 1 : 0;
-            $site_key             = sanitize_text_field( $_POST['trex_recaptcha_site_key'] ?? '' );
-            $secret_key           = sanitize_text_field( $_POST['trex_recaptcha_secret_key'] ?? '' );
 
+            // Captcha settings
+            $enable_captcha = isset( $_POST['trex_enable_captcha'] ) ? 1 : 0;
+            $captcha_type   = isset( $_POST['trex_captcha_type'] ) ? sanitize_text_field( $_POST['trex_captcha_type'] ) : 'v2_checkbox';
+            $site_key       = sanitize_text_field( $_POST['trex_recaptcha_site_key'] ?? '' );
+            $secret_key     = sanitize_text_field( $_POST['trex_recaptcha_secret_key'] ?? '' );
+            $v3_threshold   = isset( $_POST['trex_recaptcha_v3_threshold'] ) ? floatval( $_POST['trex_recaptcha_v3_threshold'] ) : 0.5;
+            if ( $v3_threshold < 0 ) $v3_threshold = 0;
+            if ( $v3_threshold > 1 ) $v3_threshold = 1;
+
+            // Fields
             $fields = array();
             if ( isset( $_POST['field_label'] ) && is_array( $_POST['field_label'] ) ) {
                 $labels       = $_POST['field_label'];
@@ -136,9 +142,7 @@ class Trex_Forms_Admin {
                     $label = sanitize_text_field( wp_unslash( $labels[ $i ] ) );
                     $type  = sanitize_text_field( $types[ $i ] );
 
-                    if ( empty( $label ) || empty( $type ) ) {
-                        continue;
-                    }
+                    if ( empty( $label ) || empty( $type ) ) continue;
 
                     $field              = array();
                     $field['label']     = $label;
@@ -146,20 +150,16 @@ class Trex_Forms_Admin {
                     $field['required']  = ! empty( $required_arr[ $i ] ) ? 1 : 0;
                     $field['name']      = 'field' . ( $i + 1 );
 
-                    // Parse options: one option per line
-                    $options_text = isset( $options_arr[ $i ] ) ? wp_unslash( $options_arr[ $i ] ) : '';
-                    if ( ! empty( $options_text ) && in_array( $type, array( 'select', 'select_search', 'radio', 'checkbox' ), true ) ) {
+                    // Options only for certain types
+                    if ( in_array( $type, array( 'select','select_search','radio','checkbox' ), true ) ) {
+                        $options_text = isset( $options_arr[ $i ] ) ? wp_unslash( $options_arr[ $i ] ) : '';
                         $lines = preg_split( '/\r\n|\r|\n/', $options_text );
                         $opts  = array();
                         foreach ( $lines as $line ) {
                             $line = trim( sanitize_text_field( $line ) );
-                            if ( $line !== '' ) {
-                                $opts[] = $line;
-                            }
+                            if ( $line !== '' ) $opts[] = $line;
                         }
-                        if ( ! empty( $opts ) ) {
-                            $field['options'] = array_values( $opts );
-                        }
+                        if ( ! empty( $opts ) ) $field['options'] = array_values( $opts );
                     }
 
                     $fields[] = $field;
@@ -167,10 +167,12 @@ class Trex_Forms_Admin {
             }
 
             $settings = array(
-                'notification_emails' => $notification_emails,
-                'enable_captcha'      => $enable_captcha,
-                'recaptcha_site_key'  => $site_key,
-                'recaptcha_secret_key'=> $secret_key,
+                'notification_emails'   => $notification_emails,
+                'enable_captcha'        => $enable_captcha,
+                'captcha_type'          => $captcha_type, // 'v2_checkbox' or 'v3'
+                'recaptcha_site_key'    => $site_key,
+                'recaptcha_secret_key'  => $secret_key,
+                'recaptcha_v3_threshold'=> $v3_threshold,
             );
 
             $fields_json   = wp_json_encode( $fields );
@@ -202,8 +204,8 @@ class Trex_Forms_Admin {
                     ),
                     array( '%s', '%s', '%s', '%s', '%s' )
                 );
-                $form_id  = $wpdb->insert_id;
-                $is_edit  = true;
+                $form_id   = $wpdb->insert_id;
+                $is_edit   = true;
                 $form_data = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM `" . Trex_Forms::$forms_table . "` WHERE id = %d", $form_id ) );
                 echo '<div class="notice notice-success"><p>' . esc_html__( 'Form created.', 'trex-forms' ) . '</p></div>';
             }
@@ -217,7 +219,7 @@ class Trex_Forms_Admin {
         echo '<form method="post" action="">';
         wp_nonce_field( 'trex_save_form', 'trex_form_builder_nonce' );
 
-        echo '<table class="form-table">';
+        echo '<table class="form-table trex-admin-table">';
         echo '<tr><th><label for="trex_form_name">' . esc_html__( 'Form Name', 'trex-forms' ) . '</label></th><td>';
         echo '<input name="trex_form_name" id="trex_form_name" type="text" class="regular-text" value="' . $form_name_val . '" required />';
         echo '</td></tr>';
@@ -227,18 +229,19 @@ class Trex_Forms_Admin {
         echo '<p class="description">' . esc_html__( 'Comma-separated email addresses to notify on submission.', 'trex-forms' ) . '</p>';
         echo '</td></tr>';
 
+        // Fields builder
         echo '<tr><th>' . esc_html__( 'Fields', 'trex-forms' ) . '</th><td>';
 
-        echo '<table id="trex-form-fields-table">';
+        echo '<table id="trex-form-fields-table" class="trex-builder-table">';
         echo '<tr><th>' . esc_html__( 'Label', 'trex-forms' ) . '</th><th>' . esc_html__( 'Type', 'trex-forms' ) . '</th><th>' . esc_html__( 'Options (one per line)', 'trex-forms' ) . '</th><th>' . esc_html__( 'Required', 'trex-forms' ) . '</th><th></th></tr>';
 
         $index = 0;
         if ( ! empty( $fields ) ) {
             foreach ( $fields as $field ) {
                 $index++;
-                $label_val = esc_attr( $field['label'] );
-                $type_val  = esc_attr( $field['type'] );
-                $opts_val  = '';
+                $label_val   = esc_attr( $field['label'] );
+                $type_val    = esc_attr( $field['type'] );
+                $opts_val    = '';
                 if ( ! empty( $field['options'] ) && is_array( $field['options'] ) ) {
                     $opts_val = esc_textarea( implode( "\n", $field['options'] ) );
                 }
@@ -247,16 +250,18 @@ class Trex_Forms_Admin {
                 echo '<tr class="trex-field-row">';
                 echo '<td><input type="text" name="field_label[]" value="' . $label_val . '" /></td>';
 
-                echo '<td><select name="field_type[]">';
+                echo '<td><select name="field_type[]" class="trex-field-type-select">';
                 $types = array( 'text','email','phone','textarea','checkbox','radio','select','select_search','file','consent' );
                 foreach ( $types as $t ) {
                     $sel = ( $t === $type_val ) ? 'selected' : '';
-                    echo '<option value="' . esc_attr( $t ) . '" ' . $sel . '>' . esc_html( $t ) . '</option>';
+                    echo '<option value="' . esc_attr( $t ) . '" ' . $sel . '>' . esc_html( ucfirst( str_replace('_',' ', $t) ) ) . '</option>';
                 }
                 echo '</select></td>';
 
-                echo '<td><textarea name="field_options[]" rows="3" placeholder="' . esc_attr__( "One option per line", 'trex-forms' ) . '">' . $opts_val . '</textarea></td>';
-                echo '<td><input type="checkbox" name="field_required[' . ( $index - 1 ) . ']" ' . $req_checked . ' /></td>';
+                $hide_opts = in_array( $type_val, array( 'select','select_search','radio','checkbox' ), true ) ? '' : ' style="display:none;"';
+                echo '<td><textarea name="field_options[]" class="trex-field-options-textarea"' . $hide_opts . ' rows="3" placeholder="' . esc_attr__( "One option per line", 'trex-forms' ) . '">' . $opts_val . '</textarea></td>';
+
+                echo '<td class="trex-required-cell"><input type="checkbox" name="field_required[' . ( $index - 1 ) . ']" ' . $req_checked . ' /></td>';
                 echo '<td><button type="button" class="button trex-remove-field">' . esc_html__( 'Remove', 'trex-forms' ) . '</button></td>';
                 echo '</tr>';
             }
@@ -265,28 +270,46 @@ class Trex_Forms_Admin {
         // Template row
         echo '<tr class="trex-field-row template" style="display:none;">';
         echo '<td><input type="text" name="field_label[]" /></td>';
-        echo '<td><select name="field_type[]">';
+        echo '<td><select name="field_type[]" class="trex-field-type-select">';
         $types = array( 'text','email','phone','textarea','checkbox','radio','select','select_search','file','consent' );
         foreach ( $types as $t ) {
-            echo '<option value="' . esc_attr( $t ) . '">' . esc_html( $t ) . '</option>';
+            echo '<option value="' . esc_attr( $t ) . '">' . esc_html( ucfirst( str_replace('_',' ', $t) ) ) . '</option>';
         }
         echo '</select></td>';
-        echo '<td><textarea name="field_options[]" rows="3" placeholder="' . esc_attr__( "One option per line", 'trex-forms' ) . '"></textarea></td>';
-        echo '<td><input type="checkbox" name="field_required[' . $index . ']" /></td>';
+        echo '<td><textarea name="field_options[]" class="trex-field-options-textarea" style="display:none;" rows="3" placeholder="' . esc_attr__( "One option per line", 'trex-forms' ) . '"></textarea></td>';
+        echo '<td class="trex-required-cell"><input type="checkbox" name="field_required[]"/></td>';
         echo '<td><button type="button" class="button trex-remove-field">' . esc_html__( 'Remove', 'trex-forms' ) . '</button></td>';
         echo '</tr>';
 
         echo '</table>';
-        echo '<p><button type="button" id="trex-add-field" class="button">' . esc_html__( 'Add Field', 'trex-forms' ) . '</button></p>';
+        echo '<p><button type="button" id="trex-add-field" class="button button-primary">' . esc_html__( 'Add Field', 'trex-forms' ) . '</button></p>';
         echo '</td></tr>';
 
+        // Captcha
         echo '<tr><th>' . esc_html__( 'reCAPTCHA', 'trex-forms' ) . '</th><td>';
         $captcha_enabled = ! empty( $settings['enable_captcha'] );
+        $captcha_type    = $settings['captcha_type'] ?? 'v2_checkbox';
         echo '<label><input type="checkbox" name="trex_enable_captcha" ' . ( $captcha_enabled ? 'checked' : '' ) . ' /> ' . esc_html__( 'Enable Google reCAPTCHA for this form', 'trex-forms' ) . '</label><br />';
-        echo '<div id="trex-recaptcha-keys" ' . ( $captcha_enabled ? '' : 'style="display:none;"' ) . '>';
-        echo '<p>' . esc_html__( 'Site Key and Secret Key (from Google reCAPTCHA admin):', 'trex-forms' ) . '</p>';
-        echo '<p>' . esc_html__( 'Site Key:', 'trex-forms' ) . ' <input type="text" name="trex_recaptcha_site_key" value="' . esc_attr( $settings['recaptcha_site_key'] ?? '' ) . '" /></p>';
-        echo '<p>' . esc_html__( 'Secret Key:', 'trex-forms' ) . ' <input type="text" name="trex_recaptcha_secret_key" value="' . esc_attr( $settings['recaptcha_secret_key'] ?? '' ) . '" /></p>';
+
+        echo '<div id="trex-recaptcha-settings" ' . ( $captcha_enabled ? '' : 'style="display:none;"' ) . '>';
+        echo '<p><label>' . esc_html__( 'Type:', 'trex-forms' ) . ' ';
+        echo '<select name="trex_captcha_type" id="trex_captcha_type">';
+        echo '<option value="v2_checkbox" ' . selected( $captcha_type, 'v2_checkbox', false ) . '>' . esc_html__( 'reCAPTCHA v2 (I\'m not a robot)', 'trex-forms' ) . '</option>';
+        echo '<option value="v3" ' . selected( $captcha_type, 'v3', false ) . '>' . esc_html__( 'reCAPTCHA v3 (Score-based)', 'trex-forms' ) . '</option>';
+        echo '</select></label></p>';
+
+        $site_key_val   = esc_attr( $settings['recaptcha_site_key'] ?? '' );
+        $secret_key_val = esc_attr( $settings['recaptcha_secret_key'] ?? '' );
+        $v3_threshold   = isset( $settings['recaptcha_v3_threshold'] ) ? floatval( $settings['recaptcha_v3_threshold'] ) : 0.5;
+
+        echo '<p>' . esc_html__( 'Site Key:', 'trex-forms' ) . ' <input type="text" name="trex_recaptcha_site_key" value="' . $site_key_val . '" class="regular-text" /></p>';
+        echo '<p>' . esc_html__( 'Secret Key:', 'trex-forms' ) . ' <input type="text" name="trex_recaptcha_secret_key" value="' . $secret_key_val . '" class="regular-text" /></p>';
+
+        echo '<p id="trex-v3-threshold" ' . ( $captcha_type === 'v3' ? '' : 'style="display:none;"' ) . '>';
+        echo esc_html__( 'v3 Score Threshold (0–1, default 0.5):', 'trex-forms' ) . ' ';
+        echo '<input type="number" step="0.01" min="0" max="1" name="trex_recaptcha_v3_threshold" value="' . esc_attr( $v3_threshold ) . '" style="width:120px" />';
+        echo '</p>';
+
         echo '</div>';
         echo '</td></tr>';
 
@@ -367,11 +390,7 @@ class Trex_Forms_Admin {
                                 $value = '';
                                 if ( isset( $data[ $key ] ) ) {
                                     $val = $data[ $key ];
-                                    if ( is_array( $val ) ) {
-                                        $value = implode( '; ', $val );
-                                    } else {
-                                        $value = $val;
-                                    }
+                                    $value = is_array( $val ) ? implode( '; ', $val ) : $val;
                                 }
                                 $row[] = $value;
                             }

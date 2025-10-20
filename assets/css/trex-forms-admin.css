@@ -1,8 +1,15 @@
 /* Admin styles for Trex Forms */
+.trex-admin-table .regular-text { max-width: 480px; }
+
+#trex-form-fields-table.trex-builder-table {
+    width: 100%;
+    border-collapse: collapse;
+}
 #trex-form-fields-table th,
 #trex-form-fields-table td {
-    padding: 4px 8px;
-    vertical-align: middle;
+    padding: 6px 8px;
+    vertical-align: top;
+    border-bottom: 1px solid #eee;
 }
 #trex-form-fields-table input[type="text"],
 #trex-form-fields-table select,
@@ -10,9 +17,7 @@
     width: 100%;
 }
 #trex-form-fields-table textarea {
-    min-height: 80px;
-    resize: vertical;
+    min-height: 80px; resize: vertical;
 }
-.trex-field-row td {
-    border-bottom: 1px solid #eee;
-}
+#trex-v3-threshold { margin-top: 6px; }
+.trex-required-cell { text-align: center; }
