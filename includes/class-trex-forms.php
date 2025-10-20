@@ -5,7 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Core plugin class for Trex Forms.
- * Sets up the plugin's functionality, including defining database tables and coordinating admin/public classes.
+ * Sets up DB tables and loads admin/public components.
  */
 class Trex_Forms {
     public static $instance = null;
@@ -13,7 +13,7 @@ class Trex_Forms {
     public static $entries_table;
 
     /**
-     * Singleton instance retriever.
+     * Singleton instance.
      */
     public static function get_instance() {
         if ( self::$instance === null ) {
@@ -23,34 +23,33 @@ class Trex_Forms {
     }
 
     /**
-     * Constructor: initialize properties and hooks.
+     * Constructor.
      */
     private function __construct() {
         global $wpdb;
-        // Define custom table names using WordPress table prefix
+
         self::$forms_table   = $wpdb->prefix . 'trex_forms';
         self::$entries_table = $wpdb->prefix . 'trex_form_entries';
 
-        // Initialize admin and public functionality
+        // Admin only in dashboard
         if ( is_admin() ) {
-            // Only load admin functionality in admin dashboard
             new Trex_Forms_Admin();
         }
-        // Always load public functionality (shortcodes, etc.)
+
+        // Always load public (shortcode registered inside Trex_Forms_Public)
         new Trex_Forms_Public();
 
-        // Register shortcode(s)
-        add_shortcode( 'trex_forms', array( 'Trex_Forms_Public', 'shortcode_handler' ) );
+        // ❌ DO NOT register shortcode here anymore (prevents calling non-static method statically)
+        // add_shortcode( 'trex_forms', array( 'Trex_Forms_Public', 'shortcode_handler' ) );
     }
 
     /**
-     * Activation hook: create database tables for forms and entries.
+     * Activation hook: create database tables.
      */
     public static function activate() {
         global $wpdb;
         $charset_collate = $wpdb->get_charset_collate();
 
-        // Prepare SQL for forms table
         $forms_table = $wpdb->prefix . 'trex_forms';
         $forms_sql = "CREATE TABLE $forms_table (
             id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -62,7 +61,6 @@ class Trex_Forms {
             PRIMARY KEY  (id)
         ) $charset_collate;";
 
-        // Prepare SQL for entries table
         $entries_table = $wpdb->prefix . 'trex_form_entries';
         $entries_sql = "CREATE TABLE $entries_table (
             id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -79,10 +77,9 @@ class Trex_Forms {
     }
 
     /**
-     * Deactivation hook: Currently no action needed (data is preserved for future reactivations).
+     * Deactivation hook.
      */
     public static function deactivate() {
-        // On deactivation, we do not delete data or tables (that is handled on uninstall if needed).
-        // We could flush rewrite rules here if we had custom rewrite, but not applicable.
+        // Keep data; uninstall.php handles deletion.
     }
 }

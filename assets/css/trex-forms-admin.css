@@ -1,10 +1,17 @@
 /* Admin styles for Trex Forms */
-#trex-form-fields-table th, #trex-form-fields-table td {
+#trex-form-fields-table th,
+#trex-form-fields-table td {
     padding: 4px 8px;
     vertical-align: middle;
 }
-#trex-form-fields-table input[type="text"], #trex-form-fields-table select {
+#trex-form-fields-table input[type="text"],
+#trex-form-fields-table select,
+#trex-form-fields-table textarea {
     width: 100%;
+}
+#trex-form-fields-table textarea {
+    min-height: 80px;
+    resize: vertical;
 }
 .trex-field-row td {
     border-bottom: 1px solid #eee;
