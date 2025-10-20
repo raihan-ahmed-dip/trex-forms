@@ -1,0 +1,11 @@
+/* Admin styles for Trex Forms */
+#trex-form-fields-table th, #trex-form-fields-table td {
+    padding: 4px 8px;
+    vertical-align: middle;
+}
+#trex-form-fields-table input[type="text"], #trex-form-fields-table select {
+    width: 100%;
+}
+.trex-field-row td {
+    border-bottom: 1px solid #eee;
+}

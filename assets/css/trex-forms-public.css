@@ -1,0 +1,11 @@
+/* Public form styles for Trex Forms */
+.trex-form .trex-error-message p {
+    color: #D8000C; /* red error text */
+}
+.trex-form .trex-success-message {
+    color: #4F8A10; /* green success text */
+    font-weight: bold;
+}
+.trex-form p {
+    margin-bottom: 1em;
+}
